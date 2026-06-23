@@ -9,7 +9,7 @@ spec:
   selector:
     svc: ftgo-order-history-service
 ---
-apiVersion: extensions/v1beta1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ftgo-order-history-service
@@ -17,6 +17,9 @@ metadata:
     application: ftgo
 spec:
   replicas: 1
+  selector:
+    matchLabels:
+      svc: ftgo-order-history-service
   strategy:
     rollingUpdate:
       maxUnavailable: 0
@@ -28,7 +31,7 @@ spec:
     spec:
       containers:
       - name: ftgo-order-history-service
-        image: msapatterns/ftgo-order-history-service:latest
+        image: 202077790155.dkr.ecr.ap-southeast-1.amazonaws.com/ftgo-order-history-service:latest
         imagePullPolicy: Always
         ports:
         - containerPort: 8080
@@ -37,7 +40,7 @@ spec:
           - name: JAVA_OPTS
             value: "-Dsun.net.inetaddr.ttl=30"
           - name: SPRING_DATASOURCE_URL
-            value: jdbc:mysql://ftgo-mysql/eventuate
+            value: jdbc:mysql://ftgo-database.c9awigsy2uq5.ap-southeast-1.rds.amazonaws.com/ftgoorderhistoryservice
           - name: SPRING_DATASOURCE_USERNAME
             valueFrom:
               secretKeyRef:
@@ -54,24 +57,42 @@ spec:
             value: ftgo-kafka:9092
           - name: EVENTUATELOCAL_ZOOKEEPER_CONNECTION_STRING
             value: ftgo-zookeeper:2181
-          - name: AWS_DYNAMODB_ENDPOINT_URL
-            value: http://ftgo-dynamodb-local:8000
-          - name: AWS_ACCESS_KEY_ID
-            value: FOO_ID
-          - name: AWS_SECRET_ACCESS_KEY
-            value: FOO_SECRET
+          - name: EVENTUATE_DATABASE_SCHEMA
+            value: ftgoorderhistoryservice
+          - name: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+            value: "3"
           - name: AWS_REGION
-            value: us-west-1
+            value: ap-southeast-1
+          - name: AWS_ACCESS_KEY_ID
+            valueFrom:
+              secretKeyRef:
+                name: aws-credentials
+                key: aws_access_key_id
+          - name: AWS_SECRET_ACCESS_KEY
+            valueFrom:
+              secretKeyRef:
+                name: aws-credentials
+                key: aws_secret_access_key
+          - name: AWS_DYNAMODB_ENDPOINT_URL
+            value: ""
+          - name: SERVER_FORWARD_HEADERS_STRATEGY
+            value: "FRAMEWORK"
         livenessProbe:
           httpGet:
             path: /actuator/health
             port: 8080
-          initialDelaySeconds: 30
-          periodSeconds: 20
+          initialDelaySeconds: 180
+          periodSeconds: 30
+          timeoutSeconds: 15
         readinessProbe:
           httpGet:
             path: /actuator/health
             port: 8080
-          initialDelaySeconds: 30
-          periodSeconds: 20
----
+          initialDelaySeconds: 180
+          periodSeconds: 30
+          timeoutSeconds: 15
+        resources:
+          limits:
+            memory: 1024Mi
+          requests:
+            memory: 512Mi

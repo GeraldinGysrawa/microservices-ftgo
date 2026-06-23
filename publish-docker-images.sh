@@ -1,10 +1,8 @@
 #! /bin/bash -e
 
-DOCKER_COMPOSE_PREFIX="${PWD##*/}_"
+DOCKER_COMPOSE_PREFIX="${PWD##*/}-"
 
-DOCKER_REPO=msapatterns
-
-$PREFIX docker login -u ${DOCKER_USER_ID?} -p ${DOCKER_PASSWORD?}
+DOCKER_REPO=202077790155.dkr.ecr.ap-southeast-1.amazonaws.com
 
 IMAGES="ftgo-consumer-service ftgo-order-service ftgo-kitchen-service ftgo-restaurant-service ftgo-accounting-service ftgo-order-history-service ftgo-api-gateway dynamodblocal-init mysql"
 

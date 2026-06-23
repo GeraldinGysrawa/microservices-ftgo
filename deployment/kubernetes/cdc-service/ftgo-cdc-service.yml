@@ -9,7 +9,7 @@ spec:
   selector:
     svc: ftgo-cdc-service
 ---
-apiVersion: extensions/v1beta1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ftgo-cdc-service
@@ -17,6 +17,9 @@ metadata:
     application: ftgo
 spec:
   replicas: 1
+  selector:
+    matchLabels:
+      svc: ftgo-cdc-service
   strategy:
     rollingUpdate:
       maxUnavailable: 0
@@ -27,17 +30,17 @@ spec:
     spec:
       containers:
       - name: ftgo-cdc-service
-        image: eventuateio/eventuate-cdc-service:0.4.0.RELEASE
+        image: eventuateio/eventuate-cdc-service:0.13.0.RELEASE
         imagePullPolicy: Always
         ports:
         - containerPort: 8080
           name: httpport
-        command: ["bash", "-c", "java -Dsun.net.inetaddr.ttl=30 -jar *.jar" ]
+        command: ["bash", "-c", "java -Dsun.net.inetaddr.ttl=30 -Deventuate.cdc.reader.reader1.outboxId=1 -jar *.jar" ]
         env:
           - name: JAVA_OPTS
             value: "-Dsun.net.inetaddr.ttl=30"
           - name: EVENTUATELOCAL_KAFKA_BOOTSTRAP_SERVERS
-            value: ftgo-kafka:29092
+            value: ftgo-kafka:9092
           - name: EVENTUATELOCAL_ZOOKEEPER_CONNECTION_STRING
             value: ftgo-zookeeper:2181
           - name: EVENTUATE_CDC_PIPELINE_PIPELINE1_TYPE
@@ -85,19 +88,25 @@ spec:
           - name: EVENTUATE_CDC_READER_READER1_TYPE
             value: mysql-binlog
           - name: EVENTUATE_CDC_READER_READER1_DATASOURCEURL
-            value: jdbc:mysql://ftgo-mysql:3306/eventuate
+            value: jdbc:mysql://ftgo-database.c9awigsy2uq5.ap-southeast-1.rds.amazonaws.com:3306/eventuate
           - name: EVENTUATE_CDC_READER_READER1_DATASOURCEUSERNAME
-            value: root
+            value: admin
           - name: EVENTUATE_CDC_READER_READER1_DATASOURCEPASSWORD
-            value: rootpassword
+            valueFrom:
+              secretKeyRef:
+                name: ftgo-db-secret
+                key: password
           - name: EVENTUATE_CDC_READER_READER1_DATASOURCEDRIVERCLASSNAME
             value: com.mysql.jdbc.Driver
           - name: EVENTUATE_CDC_READER_READER1_LEADERSHIPLOCKPATH
             value: /eventuate/cdc/leader/common
           - name: EVENTUATE_CDC_READER_READER1_CDCDBUSERNAME
-            value: root
+            value: admin
           - name: EVENTUATE_CDC_READER_READER1_CDCDBPASSWORD
-            value: rootpassword
+            valueFrom:
+              secretKeyRef:
+                name: ftgo-db-secret
+                key: password
           - name: EVENTUATE_CDC_READER_READER1_READOLDDEBEZIUMDBOFFSETSTORAGETOPIC
             value: "false"
           - name: EVENTUATE_CDC_READER_READER1_MYSQLBINLOGCLIENTUNIQUEID
@@ -106,16 +115,17 @@ spec:
             value: MySqlBinlog
           - name: EVENTUATE_CDC_READER_READER1_OFFSETSTORAGETOPICNAME
             value: db.history.common
+          - name: SERVER_FORWARD_HEADERS_STRATEGY
+            value: "FRAMEWORK"
         livenessProbe:
           httpGet:
-            path: /actuator
+            path: /actuator/health/liveness
             port: 8080
           initialDelaySeconds: 60
           periodSeconds: 20
         readinessProbe:
           httpGet:
-            path: /actuator
+            path: /actuator/health/readiness
             port: 8080
           initialDelaySeconds: 60
           periodSeconds: 20
----

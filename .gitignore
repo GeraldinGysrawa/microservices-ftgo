@@ -15,3 +15,11 @@ bin
 node_modules
 dist
 ftgo-api-gateway-graphql/jest_0
+
+# Local environment variables and credentials
+.env
+deployment/kubernetes/stateful-services/ftgo-db-secret.yml
+
+# Scratch and temporary directories
+scratch/
+

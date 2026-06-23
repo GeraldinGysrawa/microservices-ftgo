@@ -1,5 +1,5 @@
-FROM python:2.7.16-alpine3.9
-RUN pip install awscli --upgrade
+FROM python:3.9-alpine
+RUN pip install --no-cache-dir awscli
 COPY create-dynamodb-tables.sh .
 COPY ftgo-order-history.json .
 COPY wait-for-dynamodblocal.sh .

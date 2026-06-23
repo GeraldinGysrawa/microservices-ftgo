@@ -7,16 +7,14 @@ metadata:
     name: ftgo-api-gateway
     application: ftgo
 spec:
+  type: LoadBalancer
   ports:
   - port: 80
     targetPort: 8080
   selector:
     svc: ftgo-api-gateway
-#  type: LoadBalancer
-#  loadBalancerSourceRanges:
-#    - 88.128.82.195/32
 ---
-apiVersion: extensions/v1beta1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ftgo-api-gateway
@@ -24,6 +22,9 @@ metadata:
     application: ftgo
 spec:
   replicas: 1
+  selector:
+    matchLabels:
+      svc: ftgo-api-gateway
   strategy:
     rollingUpdate:
       maxUnavailable: 0
@@ -35,7 +36,7 @@ spec:
     spec:
       containers:
       - name: ftgo-api-gateway
-        image: msapatterns/ftgo-api-gateway:latest
+        image: 202077790155.dkr.ecr.ap-southeast-1.amazonaws.com/ftgo-api-gateway:latest
         imagePullPolicy: Always
         ports:
         - containerPort: 8080
@@ -43,12 +44,66 @@ spec:
         env:
           - name: JAVA_OPTS
             value: "-Dsun.net.inetaddr.ttl=30"
+          - name: SERVER_FORWARD_HEADERS_STRATEGY
+            value: "FRAMEWORK"
+          - name: SPRING_CLOUD_GATEWAY_GLOBALCORS_CORS_CONFIGURATIONS_0_ALLOWEDORIGINS
+            value: "*"
+          - name: SPRING_CLOUD_GATEWAY_GLOBALCORS_CORS_CONFIGURATIONS_0_ALLOWEDMETHODS
+            value: "*"
           - name: ORDER_DESTINATIONS_ORDERSERVICEURL
             value: http://ftgo-order-service:8080
           - name: ORDER_DESTINATIONS_ORDERHISTORYSERVICEURL
             value: http://ftgo-order-history-service:8080
           - name: CONSUMER_DESTINATIONS_CONSUMERSERVICEURL
             value: http://ftgo-consumer-service:8080
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_0_ID
+            value: restaurant_route
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_0_URI
+            value: http://ftgo-restaurant-service:8080
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_0_PREDICATES_0
+            value: Path=/restaurants/**
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_1_ID
+            value: swagger_route
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_1_URI
+            value: http://ftgo-order-service:8080
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_1_PREDICATES_0
+            value: Path=/swagger-ui.html,/swagger-ui/**,/webjars/**
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_2_ID
+            value: swagger_docs_route
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_2_URI
+            value: http://ftgo-order-service:8080
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_2_PREDICATES_0
+            value: Path=/v2/api-docs/**,/swagger-resources/**
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_3_ID
+            value: v3_api_docs_route
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_3_URI
+            value: http://ftgo-order-service:8080
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_3_PREDICATES_0
+            value: Path=/v3/api-docs/**
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_4_ID
+            value: consumer_docs
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_4_URI
+            value: http://ftgo-consumer-service:8080
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_4_PREDICATES_0
+            value: Path=/docs/consumer
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_4_FILTERS_0
+            value: SetPath=/v2/api-docs
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_5_ID
+            value: kitchen_docs
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_5_URI
+            value: http://ftgo-kitchen-service:8080
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_5_PREDICATES_0
+            value: Path=/docs/kitchen
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_5_FILTERS_0
+            value: SetPath=/v2/api-docs
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_6_ID
+            value: accounting_docs
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_6_URI
+            value: http://ftgo-accounting-service:8080
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_6_PREDICATES_0
+            value: Path=/docs/accounting
+          - name: SPRING_CLOUD_GATEWAY_ROUTES_6_FILTERS_0
+            value: SetPath=/v2/api-docs
         livenessProbe:
           httpGet:
             path: /actuator/health
@@ -61,5 +116,3 @@ spec:
             port: 8080
           initialDelaySeconds: 30
           periodSeconds: 20
-
----

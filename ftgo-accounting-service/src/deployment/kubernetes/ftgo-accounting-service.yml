@@ -9,7 +9,7 @@ spec:
   selector:
     svc: ftgo-accounting-service
 ---
-apiVersion: extensions/v1beta1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ftgo-accounting-service
@@ -17,6 +17,9 @@ metadata:
     application: ftgo
 spec:
   replicas: 1
+  selector:
+    matchLabels:
+      svc: ftgo-accounting-service
   strategy:
     rollingUpdate:
       maxUnavailable: 0
@@ -28,7 +31,7 @@ spec:
     spec:
       containers:
       - name: ftgo-accounting-service
-        image: msapatterns/ftgo-accounting-service:latest
+        image: 202077790155.dkr.ecr.ap-southeast-1.amazonaws.com/ftgo-accounting-service:latest
         imagePullPolicy: Always
         ports:
         - containerPort: 8080
@@ -37,7 +40,7 @@ spec:
           - name: JAVA_OPTS
             value: "-Dsun.net.inetaddr.ttl=30"
           - name: SPRING_DATASOURCE_URL
-            value: jdbc:mysql://ftgo-mysql/eventuate
+            value: jdbc:mysql://ftgo-database.c9awigsy2uq5.ap-southeast-1.rds.amazonaws.com/ftgo_accounting_service
           - name: SPRING_DATASOURCE_USERNAME
             valueFrom:
               secretKeyRef:
@@ -54,6 +57,12 @@ spec:
             value: ftgo-kafka:9092
           - name: EVENTUATELOCAL_ZOOKEEPER_CONNECTION_STRING
             value: ftgo-zookeeper:2181
+          - name: EVENTUATE_DATABASE_SCHEMA
+            value: ftgo_accounting_service
+          - name: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+            value: "3"
+          - name: SERVER_FORWARD_HEADERS_STRATEGY
+            value: "FRAMEWORK"
         livenessProbe:
           httpGet:
             path: /actuator/health
@@ -66,4 +75,3 @@ spec:
             port: 8080
           initialDelaySeconds: 60
           periodSeconds: 20
----

@@ -9,7 +9,7 @@ spec:
   selector:
     svc: ftgo-consumer-service
 ---
-apiVersion: extensions/v1beta1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ftgo-consumer-service
@@ -17,6 +17,9 @@ metadata:
     application: ftgo
 spec:
   replicas: 1
+  selector:
+    matchLabels:
+      svc: ftgo-consumer-service
   strategy:
     rollingUpdate:
       maxUnavailable: 0
@@ -28,7 +31,7 @@ spec:
     spec:
       containers:
       - name: ftgo-consumer-service
-        image: msapatterns/ftgo-consumer-service:latest
+        image: 202077790155.dkr.ecr.ap-southeast-1.amazonaws.com/ftgo-consumer-service:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8080
@@ -37,11 +40,17 @@ spec:
           - name: JAVA_OPTS
             value: "-Dsun.net.inetaddr.ttl=30 -Xmx192m"
           - name: SPRING_DATASOURCE_URL
-            value: jdbc:mysql://ftgo-mysql/ftgo_consumer_service
+            value: jdbc:mysql://ftgo-database.c9awigsy2uq5.ap-southeast-1.rds.amazonaws.com/ftgo_consumer_service
           - name: SPRING_DATASOURCE_USERNAME
-            value: ftgo_consumer_service_user
+            valueFrom:
+              secretKeyRef:
+                name: ftgo-db-secret
+                key: username
           - name: SPRING_DATASOURCE_PASSWORD
-            value: ftgo_consumer_service_password
+            valueFrom:
+              secretKeyRef:
+                name: ftgo-db-secret
+                key: password
           - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
             value: com.mysql.jdbc.Driver
           - name: EVENTUATELOCAL_KAFKA_BOOTSTRAP_SERVERS
@@ -50,6 +59,10 @@ spec:
             value: ftgo-zookeeper:2181
           - name: EVENTUATE_DATABASE_SCHEMA
             value: ftgo_consumer_service
+          - name: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+            value: "3"
+          - name: SERVER_FORWARD_HEADERS_STRATEGY
+            value: "FRAMEWORK"
         livenessProbe:
           httpGet:
             path: /actuator/health
@@ -62,4 +75,3 @@ spec:
             port: 8080
           initialDelaySeconds: 60
           periodSeconds: 20
----
